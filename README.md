@@ -6,7 +6,7 @@ This repository contains the first production workflow of a broader automation p
 
 The current implementation focuses on financial transaction automation by converting unstructured WhatsApp conversations into structured business records inside Google Sheets.
 
-## 🎥 Demo Video
+## Demo Video
 
 Watch the system in action here:
 
