@@ -4,6 +4,8 @@ from dotenv import load_dotenv
 from langchain_core.messages import HumanMessage, ToolMessage
 from langchain_mcp_adapters.client import MultiServerMCPClient 
 import asyncio
+from db import is_msg_exist, save_msg
+import sqlite3
 import json
 import re
 
@@ -18,7 +20,7 @@ servers={
             "mcp-google-sheets@latest"
         ],
         "env": {
-            "GOOGLE_APPLICATION_CREDENTIALS": "add your google_sheet_mcp_server_path "
+            "GOOGLE_APPLICATION_CREDENTIALS": "C:/Users/gehlo/OneDrive/Desktop/google-sheet-server/mcp-sheet-project-500406-b01ae49d84b7.json"
         }
     },
     "whatsapp": {
@@ -26,7 +28,7 @@ servers={
         "command": "uv",
         "args": [
             "--directory",
-            "add your whatsapp_server_path ",
+            "C:/Users/gehlo/OneDrive/Desktop/whatsapp-mcp/whatsapp-mcp-server",
             "run",
             "python",
             "main.py",
@@ -100,7 +102,16 @@ async def unique_messages(split_data):
     for jid, group_data in split_data.items():
         msgs = group_data["messages"]
         group_name = group_data["group_name"]
-        final_messages[jid]={"group_name" : group_name , "messages" : list(dict.fromkeys(msgs))}
+        messages = list(dict.fromkeys(msgs))
+        new_messages = []
+        for msg in messages:
+            if is_msg_exist(msg) == False:
+                new_messages.append(msg)
+
+    
+        final_messages[jid]={"group_name" : group_name , "messages" : new_messages}
+        
+    
     return final_messages
                 
 
@@ -139,6 +150,18 @@ async def main():
     split_data = await split_messages_by_group(msges)
 
     final_msgs = await unique_messages(split_data)
+
+    has_new_msg =False
+    for group_data in final_msgs.values():
+        if group_data["messages"]:
+            has_new_msg = True
+            break
+    
+    if has_new_msg == False:
+        print("no new messages found")
+        return 
+
+
     prompt = f""" 
     You are a production-grade, fully autonomous Financial Agent with access to Google Sheets. Your mission is to discover the workspace structure dynamically, pinpoint the exact tab and the first empty row, and accurately dump data without any hardcoded defaults.
 
@@ -212,6 +235,10 @@ async def main():
             print(f" ARGS : {tool_args}")
 
             tool_result = await tool_names[tool_name].ainvoke(tool_args)
+            if tool_name == "update_cells" and tool_result:
+                for jid, group_data in final_msgs.items():
+                    for msg in group_data["messages"]:
+                        save_msg(msg)
 
             print(f" RESULT : {tool_result}")
 

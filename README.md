@@ -32,7 +32,7 @@ Building a reliable business automation system required solving several non-triv
 ```mermaid
 flowchart TD
     A[WhatsApp Groups] -->|Raw Messages| B(Message Fetcher)
-    B -->|Context Filtered| C(Deduplication Layer)
+    B -->|Context Filtered| C[(SQLite Deduplication Layer)]
     C -->|Unique Transactions| D{Transaction Extractor<br/>Qwen 7B}
     D -->|Tool Invocation| E[Google Sheets Tool Layer]
     E -->|Structured Insert| F[(Business Ledger)]
@@ -48,8 +48,8 @@ This project strictly separates the client logic from the server implementations
 ## How It Works
 
 1. **Group Discovery**: The client manually connects to the WhatsApp MCP server and identifies relevant WhatsApp groups by searching for keywords like `sales`, `payment`, `collection`, `finance`, etc.
-2. **Message Extraction**: Recent messages from the identified groups are fetched, parsed, and grouped contextually.
-3. **LLM Processing**: The curated messages are sent to the LLM, which has been granted access *only* to the Google Sheets tools.
+2. **Message Extraction & Deduplication**: Recent messages from the identified groups are fetched, parsed, and grouped contextually. The system checks a local **SQLite database** (`processed_msg.db`) to filter out any messages that have already been processed in previous runs.
+3. **LLM Processing**: The curated, unique messages are sent to the LLM, which has been granted access *only* to the Google Sheets tools.
 4. **Dynamic Data Entry**:
    - The LLM automatically discovers the correct Spreadsheet ID.
    - It identifies the appropriate worksheet/tab dynamically.
@@ -62,6 +62,7 @@ This project strictly separates the client logic from the server implementations
 - **LangChain & LangGraph**: For robust agentic workflow orchestration.
 - **HuggingFace Hub**: Utilizing `Qwen/Qwen2.5-7B-Instruct` for intelligent parsing and tool execution.
 - **Model Context Protocol (MCP)**: For standardized communication with external data sources.
+- **SQLite**: For lightweight, persistent local memory to ensure processed messages are never duplicated across client executions.
 - **`uv` Package Manager**: For fast and reliable dependency resolution.
 
 ## Configuration & Setup

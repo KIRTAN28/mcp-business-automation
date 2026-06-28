@@ -22,3 +22,6 @@ pip-log.txt
 # OS Generated
 .DS_Store
 Thumbs.db
+
+# Databases
+*.db
